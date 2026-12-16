@@ -46,10 +46,15 @@ Tính năng cho phép người dùng đăng nhập vào hệ thống bằng Emai
     ```
 
 ## 3. Các thực thể Database liên quan (Database Entities)
-- **User**: Truy vấn thông tin người dùng và cập nhật Refresh Token đã hash.
+- **User**: Truy vấn thông tin người dùng và xác thực mật khẩu.
   - `Email` (dùng để tìm kiếm)
   - `PasswordHash` (dùng để so sánh mật khẩu)
-  - `RefreshTokenHash` (lưu trữ hash của Refresh Token mới nhất)
+- **Authentication**: Lưu trữ thông tin Refresh Token và quản lý phiên/version của token.
+  - `UserId` (khóa ngoại liên kết tới `User`)
+  - `HashRefreshToken` (lưu trữ hash của Refresh Token)
+  - `Version` (phiên bản token để đối chiếu với claim `Version` trong Access Token)
+  - `ExpriredDate` (thời hạn Refresh Token, mặc định 7 ngày)
+  - `IsUsed` / `IsRevoked` (trạng thái đã sử dụng hoặc bị thu hồi)
 
 ## 4. Quy trình xử lý & Nghiệp vụ (Business Logic & Workflow)
 1. Nhận yêu cầu đăng nhập qua `AuthController.Login`.
@@ -58,10 +63,11 @@ Tính năng cho phép người dùng đăng nhập vào hệ thống bằng Emai
    - Tìm người dùng bằng Email qua `IUserRepository.GetOne`.
    - Nếu không tìm thấy, trả về lỗi: `Email or password is incorrect`.
    - Kiểm tra mật khẩu bằng `IHashPassword.VerifyPassword`. Nếu không đúng, trả về lỗi.
-   - Tạo Access Token và Refresh Token sử dụng `ITokenService.GenerateAccessToken` và `ITokenService.GenerateRefreshToken`.
-   - Băm Refresh Token và lưu phiên bản băm vào trường `RefreshTokenHash` của User để bảo mật.
-   - Lưu thay đổi qua `IUserRepository.ExcuteUpdate` và `IUnitOfWork.SaveChangesAsync`.
-   - Trả về thông tin JWT và User Info.
+   - Kiểm tra bản ghi `Authentication` còn hiệu lực của user (`IsRevoked == false`, `IsUsed == false`, `ExpriredDate > DateTime.UtcNow`, sắp xếp theo `Version` giảm dần).
+   - Tạo Access Token với claim `Version` tương ứng thông qua `ITokenService.GenerateAccessToken(user, authentication?.Version.ToString())`.
+   - Nếu chưa có bản ghi `Authentication` hợp lệ hoặc đã hết hạn: tạo mới Refresh Token (`ITokenService.GenerateRefreshToken`), băm bằng `IHashPassword.HashPassword`, và thêm bản ghi `Authentication` mới với `ExpriredDate = DateTime.UtcNow.AddDays(7)`.
+   - Lưu thay đổi qua `IUnitOfWork.SaveChangesAsync`.
+   - Trả về thông tin JWT (`AccessToken`, `RefreshToken`, `TokenType`, `ExpiresIn`) và `UserInfo`.
 
 ## 5. Cấu trúc mã nguồn chi tiết
 - **Presentation Layer**:
@@ -69,11 +75,14 @@ Tính năng cho phép người dùng đăng nhập vào hệ thống bằng Emai
 - **Application Layer**:
   - [LoginQuery.cs](file:///d:/CRM/Application/Features/User/Query/LoginQuery.cs)
   - `LoginRequest` / `LoginResponse` trong [Domain/Models/DTO/User](file:///d:/CRM/Domain/Models/DTO/User)
+- **Domain Layer**:
+  - [Authentication.cs](file:///d:/CRM/Domain/Entities/Authentication.cs)
 - **Infrastructure Layer**:
   - [HashingService.cs](file:///d:/CRM/Infrastructure/Services/HashingService.cs)
   - [TokenService.cs](file:///d:/CRM/Infrastructure/Services/TokenService.cs)
 - **Persistence Layer**:
   - [UserRepository.cs](file:///d:/CRM/Persistence/Repositories/UserRepository.cs)
+  - [AuthenticationRepository.cs](file:///d:/CRM/Persistence/Repositories/AuthenticationRepository.cs)
 
 ## 6. Kịch bản Kiểm thử (Test Cases)
 - **TC1: Đăng nhập thành công** với thông tin chính xác, kiểm tra xem Access Token có chứa đúng Claim của User không.

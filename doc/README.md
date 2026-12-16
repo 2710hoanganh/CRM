@@ -24,7 +24,7 @@ HCRM/
 - **Chức năng**: API Controllers, Extensions, DTOs
 - **Các controller**:
   - `AccountController` - Quản lý tài khoản người dùng
-  - `AuthController` - Xác thực người dùng (đăng ký, đăng nhập)
+  - `AuthController` - Xác thực người dùng (đăng ký, đăng nhập, làm mới token)
   - `LoanController` - Quản lý khoản vay
   - `NotifcationController` - Quản lý thông báo người dùng
   - `PaymentController` - Thanh toán trực tuyến (VNPAY)
@@ -38,6 +38,7 @@ HCRM/
 
 - **Chức năng**: Business Logic, CQRS Pattern với MediatR
 - **Cấu trúc Features**:
+  - `Authentication/` - Làm mới Access Token với Refresh Token Rotation (`RefreshTokenCommand`)
   - `User/` - Đăng ký, đăng nhập, lấy thông tin người dùng
   - `Loan/` - Tạo khoản vay, duyệt khoản vay, giải ngân (`DisburseLoanCommand`), thanh toán (`PayLoanCommand`), lấy thông tin khoản vay, danh sách khoản vay (admin/user), lịch trả nợ, thống kê dashboard (`GetAdminDashboardSummaryQuery`)
   - `Notification/` - Lấy danh sách thông báo
@@ -72,6 +73,7 @@ HCRM/
 
 - **Chức năng**: Entities, DTOs, Constants, Enums
 - **Entities**:
+  - `Authentication` - Lưu trữ refresh token đã băm, version, thời hạn và trạng thái sử dụng/thu hồi
   - `User` - Thông tin người dùng
   - `Loan` - Thông tin khoản vay
   - `LoanTransaction` - Lịch sử giao dịch khoản vay (giải ngân, trả nợ, phạt)
@@ -141,10 +143,11 @@ HCRM/
 
 ## Các tính năng chính
 
-### User Management
+### Authentication & User Management
 
 - Đăng ký tài khoản (`RegisterCommand`)
 - Đăng nhập (`LoginQuery`)
+- Làm mới Access Token / Refresh Token Rotation (`RefreshTokenCommand`)
 - Lấy thông tin người dùng (`GetUserInfoQuery`)
 
 ### Loan Management
@@ -186,6 +189,7 @@ HCRM/
 |--------|----------|-------|------|
 | POST | `/api/v1/auth/register` | Đăng ký tài khoản | No |
 | POST | `/api/v1/auth/login` | Đăng nhập | No |
+| POST | `/api/v1/auth/refresh` | Làm mới Access Token bằng Refresh Token | No |
 
 ### AccountController
 | Method | Endpoint | Mô tả | Auth |
@@ -361,10 +365,13 @@ Cấu hình trong `appsettings.Development.json` (section `Jwt`):
 HCRM/
 ├── Application/
 │   ├── Features/                    # CQRS Commands & Queries
+│   │   ├── Authentication/
+│   │   │   └── Command/             # RefreshTokenCommand
 │   │   ├── Loan/
 │   │   │   ├── Command/             # CreateLoanCommand, DisburseLoanCommand, PayLoanCommand, ReviewLoanCommand
 │   │   │   └── Query/               # GetAllLoan, GetAllUserLoan, GetLoanInfo, GetLoanRepaymentDate, GetAdminDashboardSummaryQuery
 │   │   ├── Notification/
+│   │   │   ├── Command/             # CreateNotificationCommand
 │   │   │   └── Query/               # ListNoitifiactionQuery
 │   │   ├── User/
 │   │   │   ├── Command/             # RegisterCommand
@@ -374,7 +381,9 @@ HCRM/
 │   │       └── Query/               # GetUserReference
 │   ├── Repositories/                # Repository Interfaces
 │   │   ├── Base/                    # IBaseRepository, IUnitOfWork, etc.
+│   │   ├── IAuthenticationRepository.cs
 │   │   ├── ILoanRepository.cs
+│   │   ├── ILoanTransactionRepository.cs
 │   │   ├── INotificationReposictory.cs
 │   │   ├── IUserRepository.cs
 │   │   ├── IUserReferenceRepository.cs
@@ -388,11 +397,12 @@ HCRM/
 │
 ├── Domain/
 │   ├── Constants/                   # AppConstants, AppEnum
-│   ├── Entities/                    # User, Loan, LoanTransaction, CollectionTask, Notification, UserReference, UserRepayment
+│   ├── Entities/                    # Authentication, User, Loan, LoanTransaction, CollectionTask, Notification, UserReference, UserRepayment
 │   │   └── Base/                    # BaseEntity
 │   └── Models/
 │       ├── Common/                  # Response, Paging, Config models
 │       └── DTO/                     # Feature-specific DTOs
+│           ├── Authentication/
 │           ├── Loan/
 │           ├── Notification/
 │           ├── User/

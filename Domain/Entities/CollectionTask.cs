@@ -9,7 +9,6 @@ namespace Domain.Entities
         public string? Note { get; set; }
         public DateTime DueDate { get; set; }
         public int Status { get; set; }
-        
         public Loan Loan { get; set; } = null!;
     }
 }

@@ -12,6 +12,7 @@ namespace Persistence.Contexts
         }
 
         public DbSet<User> Users { get; set; }
+        public DbSet<Authentication> Authentications { get; set; }
         public DbSet<UserReference> UserReferences { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<Loan> Loans { get; set; }

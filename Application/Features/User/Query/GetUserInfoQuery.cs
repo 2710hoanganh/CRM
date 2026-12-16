@@ -18,6 +18,7 @@ namespace Application.Features.User.Query
                 _userRepository = userRepository;
                 _autoMapper = autoMapper;
             }
+            
             public async Task<Response<UserInfo>> Handle(GetUserInfoQuery request, CancellationToken cancellationToken)
             {
                 try

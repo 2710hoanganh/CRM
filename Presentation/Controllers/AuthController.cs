@@ -5,6 +5,8 @@ using Domain.Models.Common;
 using Domain.Constants.AppEnum;
 using Domain.Models.DTO.User;
 using Application.Features.User.Query;
+using Domain.Models.DTO.Authentication;
+using Application.Features.Authentication.Command;
 
 namespace Presentation.Controllers
 {
@@ -42,6 +44,19 @@ namespace Presentation.Controllers
             {
                 Data = result.Data,
                 Message = result.Message ?? (result.Result == ResponseResult.SUCCESS ? "Login successful" : Domain.Constants.Error.LoginFailed),
+                Errors = result.Errors
+            });
+        }
+
+        [HttpPost("refresh")]
+        public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)
+        {
+            var query = new RefreshTokenCommand { Request = request };
+            var result = await _mediator.Send(query, cancellationToken);
+            return Ok(new Response<TokenModel>(result.Result)
+            {
+                Data = result.Data,
+                Message = result.Message ?? (result.Result == ResponseResult.SUCCESS ? "Success" : Domain.Constants.Error.RefreshTokenFail),
                 Errors = result.Errors
             });
         }

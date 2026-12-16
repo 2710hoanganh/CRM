@@ -8,7 +8,6 @@ namespace Domain.Entities
         public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string PasswordHash { get; set; } = string.Empty;
-        public string? RefreshTokenHash { get; set; }
         public int Role { get; set; }
         public int IdentifyNumber { get; set; }
         public string PhoneNumber { get; set; } = string.Empty;
@@ -20,5 +19,6 @@ namespace Domain.Entities
 
         public ICollection<UserReference> UserReferences { get; set; } = new List<UserReference>();
         public ICollection<Loan> Loans { get; set; } = new List<Loan>();
+        public ICollection<Authentication> Authentications { get; set; } = new List<Authentication>();
     }
 }

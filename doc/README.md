@@ -27,6 +27,7 @@ HCRM/
   - `AuthController` - Xác thực người dùng (đăng ký, đăng nhập)
   - `LoanController` - Quản lý khoản vay
   - `NotifcationController` - Quản lý thông báo người dùng
+  - `PaymentController` - Thanh toán trực tuyến (VNPAY)
   - `UserReferenceController` - Quản lý thông tin tham chiếu người dùng
 - **Extensions**:
   - `JWTExtension` - Cấu hình JWT Authentication
@@ -38,7 +39,7 @@ HCRM/
 - **Chức năng**: Business Logic, CQRS Pattern với MediatR
 - **Cấu trúc Features**:
   - `User/` - Đăng ký, đăng nhập, lấy thông tin người dùng
-  - `Loan/` - Tạo khoản vay, duyệt khoản vay, lấy thông tin khoản vay, danh sách khoản vay (admin/user), lịch trả nợ
+  - `Loan/` - Tạo khoản vay, duyệt khoản vay, giải ngân (`DisburseLoanCommand`), thanh toán (`PayLoanCommand`), lấy thông tin khoản vay, danh sách khoản vay (admin/user), lịch trả nợ, thống kê dashboard (`GetAdminDashboardSummaryQuery`)
   - `Notification/` - Lấy danh sách thông báo
   - `UserReference/` - Tạo và lấy danh sách tham chiếu người dùng
 - **Services Interfaces**:
@@ -56,6 +57,9 @@ HCRM/
   - `TokenService` - Tạo và xác thực JWT
   - `MappingService` - Object Mapping với AutoMapper
   - `LoanInterestRateService` - Tính toán lãi suất
+  - `PenaltyCalculationService` - Tính toán lãi phạt quá hạn
+  - `VNPayService` - Tích hợp cổng thanh toán VNPAY
+  - `EmailService` - Gửi email thông báo
   - `DateTimeService` - Xử lý ngày giờ
 - **Extensions**:
   - `RabbitMQ/` - RabbitMQ Connection, Consumer, Service
@@ -70,6 +74,8 @@ HCRM/
 - **Entities**:
   - `User` - Thông tin người dùng
   - `Loan` - Thông tin khoản vay
+  - `LoanTransaction` - Lịch sử giao dịch khoản vay (giải ngân, trả nợ, phạt)
+  - `CollectionTask` - Nhiệm vụ thu hồi nợ quá hạn
   - `Notification` - Thông tin thông báo
   - `UserReference` - Thông tin tham chiếu người dùng
   - `UserRepayment` - Lịch trả nợ theo khoản vay
@@ -145,10 +151,13 @@ HCRM/
 
 - Tạo khoản vay (`CreateLoanCommand`)
 - Duyệt khoản vay (`ReviewLoanCommand`)
+- Giải ngân khoản vay (`DisburseLoanCommand`)
+- Thanh toán khoản vay (`PayLoanCommand`)
 - Lấy thông tin khoản vay (`GetLoanInfo`)
 - Danh sách khoản vay admin (`GetAllLoan`)
 - Danh sách khoản vay user (`GetAllUserLoan`)
 - Lịch trả nợ theo khoản vay (`GetLoanRepaymentDate`)
+- Thống kê dashboard admin (`GetAdminDashboardSummaryQuery`)
 
 ### Notification Management
 
@@ -197,6 +206,13 @@ HCRM/
 | Method | Endpoint | Mô tả | Auth |
 |--------|----------|-------|------|
 | GET | `/api/v1/notification/list` | Danh sách thông báo | Yes |
+
+### PaymentController
+| Method | Endpoint | Mô tả | Auth |
+|--------|----------|-------|------|
+| POST | `/api/v1/payment/create-url` | Tạo URL thanh toán VNPAY | Yes |
+| GET | `/api/v1/payment/vnpay-return` | Xử lý kết quả trả về từ VNPAY | No |
+| POST | `/api/v1/payment/vnpay-ipn` | Webhook IPN xác nhận giao dịch VNPAY | No |
 
 ### UserReferenceController
 | Method | Endpoint | Mô tả | Auth |
@@ -346,8 +362,8 @@ HCRM/
 ├── Application/
 │   ├── Features/                    # CQRS Commands & Queries
 │   │   ├── Loan/
-│   │   │   ├── Command/             # CreateLoanCommand, ReviewLoanCommand
-│   │   │   └── Query/               # GetAllLoan, GetLoanInfo, GetLoanRepaymentDate
+│   │   │   ├── Command/             # CreateLoanCommand, DisburseLoanCommand, PayLoanCommand, ReviewLoanCommand
+│   │   │   └── Query/               # GetAllLoan, GetAllUserLoan, GetLoanInfo, GetLoanRepaymentDate, GetAdminDashboardSummaryQuery
 │   │   ├── Notification/
 │   │   │   └── Query/               # ListNoitifiactionQuery
 │   │   ├── User/
@@ -372,7 +388,7 @@ HCRM/
 │
 ├── Domain/
 │   ├── Constants/                   # AppConstants, AppEnum
-│   ├── Entities/                    # User, Loan, Notification, UserReference, UserRepayment
+│   ├── Entities/                    # User, Loan, LoanTransaction, CollectionTask, Notification, UserReference, UserRepayment
 │   │   └── Base/                    # BaseEntity
 │   └── Models/
 │       ├── Common/                  # Response, Paging, Config models
@@ -386,10 +402,13 @@ HCRM/
 ├── Infrastructure/
 │   ├── Services/                    # Service Implementations
 │   │   ├── DateTimeService.cs
+│   │   ├── EmailService.cs
 │   │   ├── HashingService.cs
 │   │   ├── LoanInterestRateService.cs
 │   │   ├── MappingService.cs
-│   │   └── TokenService.cs
+│   │   ├── PenaltyCalculationService.cs
+│   │   ├── TokenService.cs
+│   │   └── VNPayService.cs
 │   ├── Extensions/
 │   │   ├── Mappings/                # AutoMapper Profiles
 │   │   ├── RabbitMQ/                # RabbitMQ Connection, Consumer, Service

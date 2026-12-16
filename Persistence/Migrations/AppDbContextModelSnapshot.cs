@@ -22,6 +22,48 @@ namespace Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Entities.Authentication", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpriredDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HashRefreshToken")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Version")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Authentications");
+                });
+
             modelBuilder.Entity("Domain.Entities.CollectionTask", b =>
                 {
                     b.Property<int>("Id")
@@ -264,9 +306,6 @@ namespace Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("RefreshTokenHash")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<int>("Role")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -379,6 +418,15 @@ namespace Persistence.Migrations
                     b.ToTable("UserRepayments", "dbo");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Authentication", b =>
+                {
+                    b.HasOne("Domain.Entities.User", null)
+                        .WithMany("Authentications")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domain.Entities.CollectionTask", b =>
                 {
                     b.HasOne("Domain.Entities.Loan", "Loan")
@@ -443,6 +491,8 @@ namespace Persistence.Migrations
 
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
+                    b.Navigation("Authentications");
+
                     b.Navigation("Loans");
 
                     b.Navigation("UserReferences");

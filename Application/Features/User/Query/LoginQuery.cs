@@ -14,13 +14,21 @@ namespace Application.Features.User.Query
         public class LoginQueryHandler : IRequestHandler<LoginQuery, Response<LoginResponse>>
         {
             private readonly IUserRepository _userRepository;
+            private readonly IAuthenticationRepository _autheticationRepository;
             private readonly IUnitOfWork _unitOfWork;
             private readonly IHashPassword _hashPassword;
             private readonly IAutoMapper _autoMapper;
             private readonly ITokenService _tokenService;
             private readonly IOptions<JWT> _jwtSettings;
-            public LoginQueryHandler(IUserRepository userRepository, IHashPassword hashPassword, IAutoMapper autoMapper, ITokenService tokenService, IOptions<JWT> jwtSettings, IUnitOfWork unitOfWork)
+            public LoginQueryHandler(IUserRepository userRepository,
+                IAuthenticationRepository authenticationRepository,
+                IHashPassword hashPassword,
+                IAutoMapper autoMapper,
+                ITokenService tokenService,
+                IOptions<JWT> jwtSettings,
+                IUnitOfWork unitOfWork)
             {
+                _autheticationRepository = authenticationRepository;
                 _userRepository = userRepository;
                 _hashPassword = hashPassword;
                 _autoMapper = autoMapper;
@@ -34,7 +42,11 @@ namespace Application.Features.User.Query
                 {
                     string accessToken = string.Empty;
                     string refreshToken = string.Empty;
-                    var user = await _userRepository.GetOne(x => x.Email == request.Request.Email, null, null, cancellationToken);
+
+                    var user = await _userRepository.GetOne(x => x.Email == request.Request.Email,
+                                                                null,
+                                                                null,
+                                                                cancellationToken);
 
                     if (user == null)
                     {
@@ -46,15 +58,30 @@ namespace Application.Features.User.Query
                         return new Response<LoginResponse>(ResponseResult.ERROR, Domain.Constants.Error.InvalidCredentials, null, null);
                     }
 
-                    // current flow refresh token is not expired
-                    accessToken = await _tokenService.GenerateAccessToken(user);
-                    refreshToken = await _tokenService.GenerateRefreshToken(user);
+                    var authetication = await _autheticationRepository.GetOne(
+                        x => x.UserId == user.Id && x.IsRevoked == false && x.IsUsed == false && x.ExpriredDate > DateTime.UtcNow,
+                        orderBy: q => q.OrderByDescending(x => x.Version),
+                        null,
+                        cancellationToken);
 
-                    var hashedRefreshToken = await _hashPassword.HashPassword(refreshToken);
-                    await _userRepository.ExcuteUpdate(x => x.Id == user.Id, x =>
+                    // current flow refresh token is not expired
+                    accessToken = await _tokenService.GenerateAccessToken(user, authetication?.Version.ToString());
+
+                    // if refresh token expried 
+                    if (authetication == null || (authetication != null && authetication.ExpriredDate <= DateTime.UtcNow))
                     {
-                        x.RefreshTokenHash = hashedRefreshToken;
-                    }, cancellationToken);
+                        refreshToken = await _tokenService.GenerateRefreshToken(user);
+                        var hashedRefreshToken = await _hashPassword.HashPassword(refreshToken);
+
+                        //new authentication record
+                        await _autheticationRepository.Add(new Domain.Entities.Authentication
+                        {
+                            UserId = user.Id,
+                            HashRefreshToken = hashedRefreshToken,
+                            ExpriredDate = DateTime.UtcNow.AddDays(7)
+                        });
+
+                    }
                     await _unitOfWork.SaveChangesAsync(cancellationToken);
 
                     return new Response<LoginResponse>(ResponseResult.SUCCESS, "Login successful", new LoginResponse

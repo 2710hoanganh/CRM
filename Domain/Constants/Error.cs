@@ -14,6 +14,7 @@ namespace Domain.Constants
         public const string TransactionExistsTemplate = "Transaction with ID {0} already exists.";
         public const string TransactionNotFoundTemplate = "Transaction with ID {0} not found.";
         public const string GetOneSelectorRequired = "GetOne<TType> requires a selector which is not provided in the interface";
+        public const string RefreshTokenFail = "Refresh token fail";
 
         // Controller API Error Fallbacks
         public const string UserRegisterFailed = "User registered failed";

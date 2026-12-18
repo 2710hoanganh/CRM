@@ -6,6 +6,7 @@ using Persistence.Repositories;
 using Application.Repositories.Base;
 using Application.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Persistence.Queries;
 
 namespace Persistence.DependencyInjection
 {
@@ -32,7 +33,7 @@ namespace Persistence.DependencyInjection
             services.AddScoped<IUserRepaymentRepository, UserRepaymentRepository>();
             services.AddScoped<ILoanTransactionRepository, LoanTransactionRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
-            services.AddScoped<Application.Features.Loan.Query.IDashboardQueries, Persistence.Queries.DashboardQueries>();
+            services.AddScoped<IDashboardQueries, DashboardQueries>();
             return services;
         }
     }

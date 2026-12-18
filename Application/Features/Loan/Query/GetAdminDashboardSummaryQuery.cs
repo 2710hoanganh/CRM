@@ -1,5 +1,5 @@
+using Application.Repositories.Base;
 using MediatR;
-
 namespace Application.Features.Loan.Query
 {
     public class DashboardSummaryDto

@@ -68,7 +68,7 @@ namespace Presentation.Controllers
             {
                 // Note: Race condition handling (Redis lock) should be placed here in a real scenario
                 var result = await _mediator.Send(command);
-                if (result)
+                if (result.Data)
                 {
                     return Ok(new { RspCode = "00", Message = "Confirm Success" });
                 }

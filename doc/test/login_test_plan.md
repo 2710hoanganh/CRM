@@ -33,7 +33,8 @@ Tài liệu này xác định kế hoạch kiểm thử, kịch bản kiểm th�
      - Access Token chứa claim `sub` / `NameIdentifier` bằng Id của user.
      - Claim `email` bằng `testuser@example.com`.
      - Claim `role` bằng `User` (hoặc tương đương).
-  5. Kiểm tra Database: Đảm bảo trường `RefreshTokenHash` của User trong bảng `Users` đã được cập nhật giá trị mới.
+     - Claim `version` khớp với `Version` của bản ghi `Authentication`.
+  5. Kiểm tra Database: Nếu chưa có bản ghi `Authentication` còn hiệu lực, bảng `Authentications` có bản ghi mới cho `UserId` với `HashRefreshToken` không rỗng, `Version = 1.0`, `IsUsed = false`, `IsRevoked = false` và `ExpriredDate` = +7 ngày.
 
 ### TC2: Đăng nhập thất bại do nhập sai Email
 - **Mục tiêu**: Đảm bảo hệ thống chặn không cho đăng nhập và trả về thông báo lỗi chung khi email không tồn tại trong hệ thống.

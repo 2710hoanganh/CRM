@@ -382,6 +382,7 @@ HCRM/
 │   ├── Repositories/                # Repository Interfaces
 │   │   ├── Base/                    # IBaseRepository, IUnitOfWork, etc.
 │   │   ├── IAuthenticationRepository.cs
+│   │   ├── IDashboardQueries.cs       # Dashboard queries (ns: Application.Repositories.Base)
 │   │   ├── ILoanRepository.cs
 │   │   ├── ILoanTransactionRepository.cs
 │   │   ├── INotificationReposictory.cs

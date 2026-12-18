@@ -24,6 +24,6 @@ Xây dựng công cụ hỗ trợ nhân viên Call Center đòi nợ và Dashboa
 ## 5. Cấu trúc mã nguồn chi tiết
 - **Application Layer**:
   - [GetAdminDashboardSummaryQuery.cs](file:///d:/CRM/Application/Features/Loan/Query/GetAdminDashboardSummaryQuery.cs)
-  - [IDashboardQueries.cs](file:///d:/CRM/Application/Features/Loan/Query/IDashboardQueries.cs)
+  - [IDashboardQueries.cs](file:///d:/CRM/Application/Repositories/IDashboardQueries.cs) (namespace `Application.Repositories.Base`)
 - **Domain Layer**:
   - [CollectionTask.cs](file:///d:/CRM/Domain/Entities/CollectionTask.cs)

@@ -125,3 +125,49 @@ Dưới đây là kế hoạch code chi tiết, chia thành các Sprint hoặc T
 - **Unit Testing**: Bắt buộc viết Unit Test cho `PayLoanCommand` (Waterfall logic chia tiền) và `PenaltyCalculationService` (Tính lãi phạt) vì đây là nơi dễ tính sai tiền nhất.
 
 > Kế hoạch này được thiết kế để bạn có thể scale hệ thống từ một project nhỏ thành một Core System chuẩn ngân hàng/Fintech. Bạn có thể chọn pick nghiệm vụ ở **Ngày 1 và Ngày 2** làm trước mắt để hoàn thiện MVP (Minimum Viable Product).
+
+---
+
+## PHẦN 3: TRẠNG THÁI TRIỂN KHAI (cập nhật 2026-12-18)
+
+### ⚠️ Lỗi build cần sửa ngay
+- `IDashboardQueries` đã chuyển sang `Application/Repositories/IDashboardQueries.cs` (namespace `Application.Repositories.Base`), nhưng còn tham chiếu namespace cũ `Application.Features.Loan.Query`:
+  - `Persistence/Queries/DashboardQueries.cs` (using)
+  - `Persistence/DependencyInjection.cs` (đăng ký DI)
+
+### ✅ Đã triển khai
+- Auth: Register, Login, Refresh Token.
+- Loan: Create, Review, GetInfo, GetAll (admin/user), GetRepaymentDate.
+- `PayLoanCommand`: chia tiền Waterfall (Phạt → Lãi → Gốc), ghi `LoanTransaction`, Redis lock chống trùng giao dịch.
+- VNPAY: `create-url`, `vnpay-return`, `vnpay-ipn`.
+- `PenaltyCalculationService` + Hangfire job `daily-overdue-processor`; job nhắc nợ (3 ngày, 1 ngày, quá hạn).
+- UserReference, Notification.
+
+### 🟡 Có logic nhưng chưa có API / chưa hoàn chỉnh
+| Hạng mục | Hiện trạng | Còn thiếu |
+|---|---|---|
+| Giải ngân | Có `DisburseLoanCommand` | Endpoint `POST /api/v1/loan/{id}/disburse` |
+| Dashboard | Có `GetAdminDashboardSummaryQuery` + `DashboardQueries` | Controller/endpoint cho Admin |
+| Phân quyền | `[Authorize(Roles=...)]` trong `LoanController` đang bị comment | Bật lại role cho review / all-admin |
+| Hangfire | Còn job thử `test-hourly` | Gỡ bỏ |
+
+### ❌ Chưa triển khai
+| Module | Nghiệp vụ còn thiếu |
+|---|---|
+| Collection (plan 18) | Job tự sinh `CollectionTask` khi quá hạn 5 ngày; API Agent ghi log cuộc gọi; role `CallCenterAgent` |
+| Document (plan 17) | Sinh PDF hợp đồng, lưu trữ file (MinIO/S3/local), trường URL hợp đồng trên `Loan` |
+| Repayment | Tất toán trước hạn + phí tất toán (`EarlySettlement` mới có enum); Overpayment → Suspense Account |
+| Aging Buckets | Phân loại nợ nhóm 1–5 theo số ngày quá hạn (cần cho NPL Ratio) |
+| Notification | Template Engine cho Email/SMS |
+| Origination | eKYC, Credit Score, Rules Engine tự động duyệt/từ chối, e-Signature/OTP |
+| Accounting | Chart of Accounts, Journal Entries |
+| Kỹ thuật | `AuditLog` (EF Interceptor), Serilog/OpenTelemetry, cache cấu hình lãi suất bằng Redis |
+| Testing | Chưa có project Unit Test (bắt buộc cho `PayLoanCommand`, `PenaltyCalculationService`); `doc/test/` thiếu test plan cho plan 14–19 |
+
+### Thứ tự ưu tiên đề xuất
+1. Sửa lỗi build namespace `IDashboardQueries`.
+2. Thêm endpoint Disburse + Dashboard, bật lại phân quyền theo role.
+3. Job sinh `CollectionTask` + Aging Buckets.
+4. Unit test cho Waterfall và tính lãi phạt.
+5. Early Settlement / Overpayment.
+6. Sinh PDF hợp đồng, AuditLog, Logging/Tracing.

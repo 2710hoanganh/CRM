@@ -2,6 +2,7 @@ using Application.Features.Loan.Query;
 using Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 using Domain.Constants.AppEnum;
+using Application.Repositories.Base;
 
 namespace Persistence.Queries
 {
